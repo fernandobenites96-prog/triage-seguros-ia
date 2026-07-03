@@ -28,9 +28,21 @@ if boton_enviar:
     else:
         with st.spinner("📡 Consultando base de datos y procesando con IA..."):
             
-            # Conexión a nuestra memoria física
+           # Conexión a nuestra memoria física
             conexion = sqlite3.connect("aseguradora.db")
             cursor = conexion.cursor()
+            
+            # --- CIRCUITO DE AUTO-ARRANQUE PARA LA NUBE ---
+            # Fabricar las tablas si el servidor es nuevo
+            cursor.execute('CREATE TABLE IF NOT EXISTS polizas (telefono TEXT, nombre TEXT, estado TEXT, cobertura TEXT)')
+            cursor.execute('CREATE TABLE IF NOT EXISTS auditoria (id INTEGER PRIMARY KEY AUTOINCREMENT, telefono_cliente TEXT, mensaje_siniestro TEXT, veredicto_ia TEXT)')
+            
+            # Inyectar al cliente de prueba si la memoria está vacía
+            cursor.execute("SELECT COUNT(*) FROM polizas")
+            if cursor.fetchone()[0] == 0:
+                cursor.execute("INSERT INTO polizas VALUES ('999123456', 'Juan Pérez', 'ACTIVA', 'TODO_RIESGO')")
+                conexion.commit()
+            # ----------------------------------------------
             
             # Buscar cliente
             cursor.execute("SELECT nombre, estado, cobertura FROM polizas WHERE telefono = ?", (telefono_input,))
